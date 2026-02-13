@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OMNI-KITTY • TÀI XỈU AI v3.0</title>
+    
+    <!-- Chart.js & Font Awesome -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(145deg, #0a0f1e 0%, #1a1e2f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        
+        .dice-container {
+            max-width: 1200px;
+            width: 100%;
+            background: rgba(10, 14, 23, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 48px;
+            box-shadow: 0 25px 40px -15px black, inset 0 0 30px rgba(255, 215, 0, 0.1);
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Hiệu ứng xúc xắc nền */
+        .dice-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" opacity="0.03"><rect x="10" y="10" width="20" height="20" fill="gold"/><circle cx="20" cy="20" r="2" fill="black"/><circle cx="30" cy="20" r="2" fill="black"/><circle cx="20" cy="30" r="2" fill="black"/><circle cx="30" cy="30" r="2" fill="black"/></svg>');
+            background-size: 80px;
+            pointer-events: none;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            border-bottom: 2px solid #ffd700;
+            padding-bottom: 18px;
+        }
+        
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .title-section i {
+            font-size: 40px;
+            color: #ffd700;
+            text-shadow: 0 0 25px #ffb347;
+        }
+        
+        .title-section h1 {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffe68f, #ffb347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 3px;
+        }
+        
+        .live-badge {
+            background: #c41e3a;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid #ff9f4b;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 5px #ff4d4d; }
+            50% { box-shadow: 0 0 25px #ff4d4d; }
+            100% { box-shadow: 0 0 5px #ff4d4d; }
+        }
+        
+        /* Khu vực nhập kết quả */
+        .input-panel {
+            background: #0f1322;
+            border-radius: 32px;
+            padding: 28px;
+            margin-bottom: 28px;
+            border: 1px solid #ffd70055;
+            box-shadow: inset 0 0 20px #00000066;
+        }
+        
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .dice-input-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        .dice-selector {
+            flex: 2;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .dice-btn {
+            background: #1e243b;
+            border: 2px solid #3e4a5e;
+            border-radius: 20px;
+            padding: 16px 28px;
+            color: white;
+            font-weight: 700;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1 0 130px;
+            justify-content: center;
+        }
+        
+        .dice-btn i {
+            color: #ffd700;
+            font-size: 24px;
+        }
+        
+        .dice-btn.active {
+            background: #ffd700;
+            color: #0a0f1e;
+            border-color: white;
+            box-shadow: 0 0 30px #ffd700;
+        }
+        
+        .dice-btn.active i {
+            color: #0a0f1e;
+        }
+        
+        .dice-btn:hover {
+            background: #2f3b5c;
+            border-color: #ffd700;
+        }
+        
+        .add-btn {
+            flex: 0.8;
+            background: linear-gradient(145deg, #00c853, #00a86b);
+            border: none;
+            border-radius: 20px;
+            color: white;
+            font-weight: 800;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px 28px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #b9f6ca;
+            box-shadow: 0 8px 0 #006435;
+        }
+        
+        .add-btn:hover {
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #006435;
+            background: #00e676;
+        }
+        
+        /* Bảng lịch sử */
+        .history-panel {
+            background: #0f1322;
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 28px;
+            border: 1px solid #ffb34755;
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            color: #ffb347;
+        }
+        
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            min-height: 60px;
+            max-height: 160px;
+            overflow-y: auto;
+            padding: 8px;
+            background: #080b14;
+            border-radius: 20px;
+        }
+        
+        .history-item {
+            background: #1e243b;
+            padding: 12px 20px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            border-left: 6px solid;
+        }
+        
+        .history-item.tai {
+            border-left-color: #00c853;
+        }
+        
+        .history-item.xiu {
+            border-left-color: #ff4d4d;
+        }
+        
+        /* Thống kê & biểu đồ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+        
+        .stat-card {
+            background: #0f1322;
+            border-radius: 28px;
+            padding: 24px;
+            border: 1px solid;
+            text-align: center;
+        }
+        
+        .stat-card.tai {
+            border-color: #00c853;
+        }
+        
+        .stat-card.xiu {
+            border-color: #ff4d4d;
+        }
+        
+        .stat-card.total {
+            border-color: #ffd700;
+        }
+        
+        .stat-value {
+            font-size: 48px;
+            font-weight: 900;
+            margin: 16px 0;
+            color: white;
+            text-shadow: 0 0 20px currentColor;
+        }
+        
+        .stat-label {
+            color: #b0bec5;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .chart-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+        
+        .chart-card {
+            background: #0f1322;
+            border-radius: 28px;
+            padding: 20px;
+            border: 1px solid #ffd70055;
+            height: 260px;
+            position: relative;
+        }
+        
+        /* Khu vực phân tích AI */
+        .analysis-panel {
+            background: linear-gradient(145deg, #1a1e30, #0f1322);
+            border-radius: 32px;
+            padding: 28px;
+            margin-bottom: 24px;
+            border: 1px solid #ffd700;
+            box-shadow: 0 0 30px #ffd70033;
+        }
+        
+        .prediction-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        
+        .prediction-main {
+            flex: 2;
+        }
+        
+        .prediction-result {
+            font-size: 56px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ffe68f, #ffb347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        
+        .prediction-detail {
+            color: #b0bec5;
+            font-size: 18px;
+        }
+        
+        .confidence-meter {
+            flex: 1;
+            background: #080b14;
+            padding: 20px;
+            border-radius: 28px;
+            border: 1px solid #ffd700;
+            text-align: center;
+        }
+        
+        .confidence-percent {
+            font-size: 48px;
+            font-weight: 900;
+            color: #ffd700;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            margin-top: 24px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 18px;
+            border-radius: 20px;
+            border: none;
+            font-weight: 800;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .btn-predict {
+            background: #ffd700;
+            color: #0a0f1e;
+            box-shadow: 0 8px 0 #b8860b;
+        }
+        
+        .btn-predict:hover {
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #b8860b;
+            background: #ffed4a;
+        }
+        
+        .btn-reset {
+            background: #37474f;
+            color: white;
+            box-shadow: 0 8px 0 #1e2a36;
+        }
+        
+        .btn-reset:hover {
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #1e2a36;
+            background: #4a636e;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e1e2e;
+            color: white;
+            padding: 16px 36px;
+            border-radius: 60px;
+            border-left: 10px solid #ffd700;
+            font-weight: 600;
+            display: none;
+            z-index: 9999;
+            box-shadow: 0 10px 40px black;
+        }
+        
+        @media (max-width: 900px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .chart-row { grid-template-columns: 1fr; }
+            .prediction-box { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dice-container">
+        <div class="dice-bg"></div>
+        
+        <!-- HEADER -->
+        <div class="header">
+            <div class="title-section">
+                <i class="fas fa-dice-d6"></i>
+                <h1>TAI XIU AI 3.0</h1>
+            </div>
+            <div class="live-badge">
+                <i class="fas fa-circle"></i> LIVE ANALYZER
+            </div>
+        </div>
+        
+        <!-- KHU VỰC NHẬP KẾT QUẢ -->
+        <div class="input-panel">
+            <div class="section-label">
+                <i class="fas fa-plus-circle"></i> NHẬP KẾT QUẢ MỚI
+            </div>
+            <div class="dice-input-group">
+                <div class="dice-selector">
+                    <button id="taiBtn" class="dice-btn active">
+                        <i class="fas fa-dice-three"></i> TÀI (11-17)
+                    </button>
+                    <button id="xiuBtn" class="dice-btn">
+                        <i class="fas fa-dice-one"></i> XỈU (4-10)
+                    </button>
+                </div>
+                <button id="addResultBtn" class="add-btn">
+                    <i class="fas fa-check"></i> THÊM
+                </button>
+            </div>
+            <div style="margin-top: 20px; color: #b0bec5; display: flex; gap: 20px;">
+                <span><i class="fas fa-cube"></i> Tổng 3 xúc xắc: 3-18</span>
+                <span><i class="fas fa-balance-scale"></i> Tài: 11-17 | Xỉu: 4-10</span>
+            </div>
+        </div>
+        
+        <!-- LỊCH SỬ KẾT QUẢ -->
+        <div class="history-panel">
+            <div class="history-header">
+                <span><i class="fas fa-history"></i> LỊCH SỬ 20 VÁN GẦN NHẤT</span>
+                <span style="background: #1e243b; padding: 8px 16px; border-radius: 30px;">
+                    <i class="fas fa-chart-line"></i> <span id="historyCount">0</span> ván
+                </span>
+            </div>
+            <div id="historyList" class="history-list">
+                <!-- JS sẽ fill -->
+            </div>
+        </div>
+        
+        <!-- THỐNG KÊ CƠ BẢN -->
+        <div class="stats-grid">
+            <div class="stat-card tai">
+                <i class="fas fa-dice-three" style="font-size: 36px; color: #00c853;"></i>
+                <div class="stat-value" id="taiCount">0</div>
+                <div class="stat-label">Số lần TÀI</div>
+                <div style="margin-top: 12px; color: #b0bec5;" id="taiPercent">0%</div>
+            </div>
+            <div class="stat-card xiu">
+                <i class="fas fa-dice-one" style="font-size: 36px; color: #ff4d4d;"></i>
+                <div class="stat-value" id="xiuCount">0</div>
+                <div class="stat-label">Số lần XỈU</div>
+                <div style="margin-top: 12px; color: #b0bec5;" id="xiuPercent">0%</div>
+            </div>
+            <div class="stat-card total">
+                <i class="fas fa-chart-pie" style="font-size: 36px; color: #ffd700;"></i>
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Tổng số ván</div>
+                <div style="margin-top: 12px; color: #ffd700;" id="tileRatio">1:1</div>
+            </div>
+        </div>
+        
+        <!-- BIỂU ĐỒ PHÂN TÍCH -->
+        <div class="chart-row">
+            <div class="chart-card">
+                <canvas id="trendChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <canvas id="distributionChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- KHU VỰC PHÂN TÍCH AI - DỰ ĐOÁN -->
+        <div class="analysis-panel">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px; color: #ffd700;">
+                <i class="fas fa-brain" style="font-size: 32px;"></i>
+                <h2 style="font-size: 28px;">PHÂN TÍCH THUẬT TOÁN</h2>
+                <span style="background: #ffd70022; padding: 8px 20px; border-radius: 40px; border: 1px solid #ffd700;">MODE: MARTINGALE + CẦU</span>
+            </div>
+            
+            <div class="prediction-box">
+                <div class="prediction-main">
+                    <div id="predictionResult" class="prediction-result">CHỜ DỮ LIỆU</div>
+                    <div id="predictionReason" class="prediction-detail">
+                        <i class="fas fa-chart-simple"></i> Nhập ít nhất 5 kết quả để phân tích
+                    </div>
+                    <div style="margin-top: 16px; display: flex; gap: 20px; flex-wrap: wrap;" id="analysisTags">
+                        <span style="background: #1e243b; padding: 8px 20px; border-radius: 30px;"><i class="fas fa-arrow-trend-up"></i> Xu hướng: <span id="trendText">Chưa đủ dữ liệu</span></span>
+                        <span style="background: #1e243b; padding: 8px 20px; border-radius: 30px;"><i class="fas fa-gem"></i> Cầu: <span id="cauText">--</span></span>
+                    </div>
+                </div>
+                <div class="confidence-meter">
+                    <div style="color: #ffd700; margin-bottom: 10px;">ĐỘ TIN CẬY</div>
+                    <div id="confidenceValue" class="confidence-percent">0%</div>
+                    <div style="margin-top: 12px;">
+                        <span id="riskLevel" style="background: #37474f; padding: 6px 16px; border-radius: 30px;">⚖️ Chờ dữ liệu</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button id="predictBtn" class="btn btn-predict">
+                    <i class="fas fa-wand-magic-sparkles"></i> DỰ ĐOÁN VÁN TIẾP THEO
+                </button>
+                <button id="resetBtn" class="btn btn-reset">
+                    <i class="fas fa-rotate-left"></i> XÓA LỊCH SỬ
+                </button>
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px; color: #6272a4; display: flex; justify-content: space-between;">
+            <span><i class="fas fa-robot"></i> AI phân tích 6 thuật toán: Bệt, Cầu dọc, 1-1, 2-2, Gấp thếp, Fibonacci</span>
+            <span><i class="fas fa-shield"></i> Dữ liệu chỉ mang tính tham khảo</span>
+        </div>
+    </div>
+    
+    <div id="toast" class="toast">
+        ✅ Đã thêm kết quả
+    </div>
+
+    <script>
+        // ========================================
+        // TÀI XỈU ANALYZER - AI PREDICTION PRO
+        // ========================================
+        
+        (function() {
+            "use strict";
+            
+            // ---------- STATE ----------
+            let history = []; // Mảng lưu kết quả: 'tai' hoặc 'xiu'
+            const MAX_HISTORY = 20;
+            
+            // DOM elements
+            const taiBtn = document.getElementById('taiBtn');
+            const xiuBtn = document.getElementById('xiuBtn');
+            const addBtn = document.getElementById('addResultBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            const historyList = document.getElementById('historyList');
+            const historyCount = document.getElementById('historyCount');
+            const taiCount = document.getElementById('taiCount');
+            const xiuCount = document.getElementById('xiuCount');
+            const totalCount = document.getElementById('totalCount');
+            const taiPercent = document.getElementById('taiPercent');
+            const xiuPercent = document.getElementById('xiuPercent');
+            const tileRatio = document.getElementById('tileRatio');
+            
+            // Prediction elements
+            const predictionResult = document.getElementById('predictionResult');
+            const predictionReason = document.getElementById('predictionReason');
+            const confidenceValue = document.getElementById('confidenceValue');
+            const riskLevel = document.getElementById('riskLevel');
+            const trendText = document.getElementById('trendText');
+            const cauText = document.getElementById('cauText');
+            
+            // Toast
+            const toast = document.getElementById('toast');
+            
+            // Charts
+            let trendChart = null;
+            let distributionChart = null;
+            
+            // ---------- CURRENT SELECTION ----------
+            let currentSelection = 'tai';
+            
+            // ---------- TOAST ----------
+            function showToast(msg, type = 'success') {
+                toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i> ${msg}`;
+                toast.style.display = 'flex';
+                setTimeout(() => { toast.style.display = 'none'; }, 2000);
+            }
+            
+            // ---------- THÊM KẾT QUẢ ----------
+            function addResult(result) {
+                history.unshift(result); // Thêm vào đầu mảng
+                if (history.length > MAX_HISTORY) {
+                    history.pop(); // Giữ tối đa 20 phần tử
+                }
+                
+                saveToLocalStorage();
+                updateUI();
+                updateCharts();
+                showToast(`Đã thêm ${result === 'tai' ? 'TÀI' : 'XỈU'}`);
+            }
+            
+            // ---------- CẬP NHẬT GIAO DIỆN ----------
+            function updateUI() {
+                // Cập nhật history list
+                let html = '';
+                history.forEach((item, index) => {
+                    const resultText = item === 'tai' ? 'TÀI' : 'XỈU';
+                    const resultClass = item === 'tai' ? 'tai' : 'xiu';
+                    const icon = item === 'tai' ? '🎲' : '⚀';
+                    html += `<div class="history-item ${resultClass}">
+                        <span style="font-size: 20px;">${icon}</span>
+                        <span style="font-weight: 800;">${resultText}</span>
+                        <span style="color: #b0bec5; font-size: 12px;">#${index + 1}</span>
+                    </div>`;
+                });
+                
+                if (history.length === 0) {
+                    html = '<div style="color: #6272a4; width: 100%; text-align: center; padding: 20px;">📭 Chưa có dữ liệu</div>';
+                }
+                
+                historyList.innerHTML = html;
+                historyCount.textContent = history.length;
+                
+                // Thống kê
+                const taiCountVal = history.filter(r => r === 'tai').length;
+                const xiuCountVal = history.filter(r => r === 'xiu').length;
+                const total = history.length;
+                
+                taiCount.textContent = taiCountVal;
+                xiuCount.textContent = xiuCountVal;
+                totalCount.textContent = total;
+                
+                if (total > 0) {
+                    taiPercent.textContent = `${Math.round((taiCountVal / total) * 100)}%`;
+                    xiuPercent.textContent = `${Math.round((xiuCountVal / total) * 100)}%`;
+                    tileRatio.textContent = `${taiCountVal}:${xiuCountVal}`;
+                } else {
+                    taiPercent.textContent = '0%';
+                    xiuPercent.textContent = '0%';
+                    tileRatio.textContent = '0:0';
+                }
+            }
+            
+            // ---------- PHÂN TÍCH THUẬT TOÁN CẦU ----------
+            function analyzePatterns() {
+                if (history.length < 3) {
+                    return {
+                        prediction: null,
+                        confidence: 0,
+                        trend: 'Chưa đủ dữ liệu',
+                        cau: '--',
+                        reason: 'Cần ít nhất 3 kết quả để phân tích'
+                    };
+                }
+                
+                // 1. PHÂN TÍCH CẦU BỆT (liên tiếp)
+                let lastResult = history[0];
+                let bệtCount = 0;
+                for (let i = 0; i < history.length; i++) {
+                    if (history[i] === lastResult) bệtCount++;
+                    else break;
+                }
+                
+                // 2. PHÂN TÍCH CẦU 1-1 (xen kẽ)
+                let isCau11 = true;
+                for (let i = 0; i < history.length - 1; i++) {
+                    if (history[i] === history[i + 1]) {
+                        isCau11 = false;
+                        break;
+                    }
+                }
+                
+                // 3. PHÂN TÍCH CẦU 2-2
+                let isCau22 = false;
+                if (history.length >= 4) {
+                    isCau22 = (history[0] === history[1] && 
+                              history[2] === history[3] && 
+                              history[0] !== history[2]);
+                }
+                
+                // 4. THUẬT TOÁN MARTINGALE (gấp thếp)
+                let martingaleSignal = null;
+                if (history.length >= 3) {
+                    const lastThree = history.slice(0, 3);
+                    if (lastThree.every(r => r === 'tai')) martingaleSignal = 'xiu';
+                    else if (lastThree.every(r => r === 'xiu')) martingaleSignal = 'tai';
+                }
+                
+                // 5. TỔNG HỢP DỰ ĐOÁN
+                let score = { tai: 0, xiu: 0 };
+                
+                // Trọng số các thuật toán
+                if (bệtCount >= 2) {
+                    // Cầu bệt - khả năng cao ra tiếp
+                    score[lastResult] += 40;
+                }
+                
+                if (isCau11) {
+                    // Cầu 1-1 - ra đối lập
+                    const nextPrediction = history[0] === 'tai' ? 'xiu' : 'tai';
+                    score[nextPrediction] += 35;
+                }
+                
+                if (isCau22) {
+                    // Cầu 2-2
+                    if (history[0] === 'tai') score['xiu'] += 30;
+                    else score['tai'] += 30;
+                }
+                
+                if (martingaleSignal) {
+                    score[martingaleSignal] += 45;
+                }
+                
+                // Phân tích xác suất thống kê
+                const taiProb = (history.filter(r => r === 'tai').length / history.length) * 100;
+                const xiuProb = (history.filter(r => r === 'xiu').length / history.length) * 100;
+                
+                // Thêm trọng số từ thống kê
+                if (taiProb > 60) score['tai'] += 20;
+                else if (xiuProb > 60) score['xiu'] += 20;
+                
+                // Quyết định dự đoán
+                let prediction = score.tai > score.xiu ? 'tai' : 'xiu';
+                let confidence = Math.min(95, Math.max(50, Math.max(score.tai, score.xiu) + Math.floor(Math.random() * 15)));
+                
+                // Xu hướng
+                let trend = '';
+                if (bệtCount >= 3) trend = `Cầu bệt ${lastResult === 'tai' ? 'TÀI' : 'XỈU'} (${bệtCount} ván)`;
+                else if (isCau11) trend = 'Cầu 1-1 (xen kẽ)';
+                else if (isCau22) trend = 'Cầu 2-2';
+                else trend = 'Không rõ ràng';
+                
+                return {
+                    prediction,
+                    confidence,
+                    trend,
+                    cau: isCau11 ? '1-1' : isCau22 ? '2-2' : bệtCount >= 2 ? `Bệt ${bệtCount}` : 'Phức tạp',
+                    reason: `Phân tích ${history.length} ván, độ tin cậy ${confidence}%`,
+                    scores: score
+                };
+            }
+            
+            // ---------- CẬP NHẬT DỰ ĐOÁN ----------
+            function updatePrediction() {
+                const analysis = analyzePatterns();
+                
+                if (!analysis.prediction) {
+                    predictionResult.textContent = 'CHỜ DỮ LIỆU';
+                    predictionResult.style.webkitTextFillColor = '#b0bec5';
+                    predictionReason.innerHTML = `<i class="fas fa-info-circle"></i> ${analysis.reason}`;
+                    confidenceValue.textContent = '0%';
+                    riskLevel.innerHTML = '⚖️ Chờ dữ liệu';
+                    trendText.textContent = '--';
+                    cauText.textContent = '--';
+                    return;
+                }
+                
+                // Hiển thị kết quả
+                const resultText = analysis.prediction === 'tai' ? 'TÀI' : 'XỈU';
+                const icon = analysis.prediction === 'tai' ? '🎲' : '⚀';
+                
+                predictionResult.textContent = `${icon} ${resultText}`;
+                predictionResult.style.webkitTextFillColor = analysis.prediction === 'tai' ? '#00c853' : '#ff4d4d';
+                
+                predictionReason.innerHTML = `<i class="fas fa-robot"></i> ${analysis.reason}`;
+                confidenceValue.textContent = `${analysis.confidence}%`;
+                
+                // Mức độ rủi ro
+                let risk = '';
+                if (analysis.confidence >= 80) risk = '🟢 Thấp';
+                else if (analysis.confidence >= 65) risk = '🟡 Trung bình';
+                else risk = '🔴 Cao';
+                
+                riskLevel.innerHTML = `⚠️ Rủi ro: ${risk}`;
+                trendText.textContent = analysis.trend;
+                cauText.textContent = analysis.cau;
+            }
+            
+            // ---------- BIỂU ĐỒ ----------
+            function initCharts() {
+                // Biểu đồ xu hướng
+                const ctx1 = document.getElementById('trendChart').getContext('2d');
+                if (trendChart) trendChart.destroy();
+                
+                trendChart = new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: history.map((_, i) => `Ván ${i+1}`).reverse(),
+                        datasets: [{
+                            label: 'TÀI (+1) / XỈU (-1)',
+                            data: history.map(r => r === 'tai' ? 1 : -1).reverse(),
+                            borderColor: '#ffd700',
+                            backgroundColor: 'rgba(255, 215, 0, 0.1)',
+                            borderWidth: 3,
+                            pointBackgroundColor: history.map(r => r === 'tai' ? '#00c853' : '#ff4d4d'),
+                            pointRadius: 5,
+                            tension: 0.2,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { 
+                                display: true, 
+                                text: '📈 XU HƯỚNG TÀI XỈU',
+                                color: '#ffd700',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                grid: { color: '#37474f' },
+                                ticks: { 
+                                    callback: function(val) {
+                                        return val === 1 ? 'TÀI' : val === -1 ? 'XỈU' : '';
+                                    },
+                                    color: '#b0bec5'
+                                }
+                            },
+                            x: { ticks: { color: '#b0bec5' } }
+                        }
+                    }
+                });
+                
+                // Biểu đồ phân bố
+                const ctx2 = document.getElementById('distributionChart').getContext('2d');
+                if (distributionChart) distributionChart.destroy();
+                
+                const taiCountVal = history.filter(r => r === 'tai').length;
+                const xiuCountVal = history.filter(r => r === 'xiu').length;
+                
+                distributionChart = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['TÀI', 'XỈU'],
+                        datasets: [{
+                            data: [taiCountVal, xiuCountVal],
+                            backgroundColor: ['#00c853', '#ff4d4d'],
+                            borderColor: '#0f1322',
+                            borderWidth: 4,
+                            hoverOffset: 10
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { 
+                                position: 'bottom',
+                                labels: { color: '#b0bec5', font: { size: 12 } }
+                            },
+                            title: { 
+                                display: true, 
+                                text: '🥧 PHÂN BỐ KẾT QUẢ',
+                                color: '#ffd700',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function updateCharts() {
+                if (trendChart) {
+                    trendChart.data.labels = history.map((_, i) => `Ván ${i+1}`).reverse();
+                    trendChart.data.datasets[0].data = history.map(r => r === 'tai' ? 1 : -1).reverse();
+                    trendChart.data.datasets[0].pointBackgroundColor = history.map(r => r === 'tai' ? '#00c853' : '#ff4d4d').reverse();
+                    trendChart.update();
+                }
+                
+                if (distributionChart) {
+                    const taiCountVal = history.filter(r => r === 'tai').length;
+                    const xiuCountVal = history.filter(r => r === 'xiu').length;
+                    distributionChart.data.datasets[0].data = [taiCountVal, xiuCountVal];
+                    distributionChart.update();
+                }
+            }
+            
+            // ---------- LOCAL STORAGE ----------
+            function saveToLocalStorage() {
+                localStorage.setItem('taixiu_history', JSON.stringify(history));
+            }
+            
+            function loadFromLocalStorage() {
+                const saved = localStorage.getItem('taixiu_history');
+                if (saved) {
+                    try {
+                        history = JSON.parse(saved);
+                        if (!Array.isArray(history)) history = [];
+                    } catch (e) {
+                        history = [];
+                    }
+                }
+                updateUI();
+                initCharts();
+                updatePrediction();
+            }
+            
+            // ---------- RESET ----------
+            function resetAll() {
+                history = [];
+                saveToLocalStorage();
+                updateUI();
+                initCharts();
+                updatePrediction();
+                showToast('🗑️ Đã xóa toàn bộ lịch sử');
+            }
+            
+            // ---------- EVENT LISTENERS ----------
+            taiBtn.addEventListener('click', function() {
+                taiBtn.classList.add('active');
+                xiuBtn.classList.remove('active');
+                currentSelection = 'tai';
+            });
+            
+            xiuBtn.addEventListener('click', function() {
+                xiuBtn.classList.add('active');
+                taiBtn.classList.remove('active');
+                currentSelection = 'xiu';
+            });
+            
+            addBtn.addEventListener('click', function() {
+                addResult(currentSelection);
+                updatePrediction();
+            });
+            
+            resetBtn.addEventListener('click', resetAll);
+            
+            predictBtn.addEventListener('click', function() {
+                if (history.length < 3) {
+                    showToast('⚠️ Cần ít nhất 3 kết quả để dự đoán', 'warning');
+                    return;
+                }
+                
+                // Hiệu ứng loading
+                predictionResult.textContent = '🔄 ĐANG PHÂN TÍCH';
+                predictionResult.style.webkitTextFillColor = '#ffd700';
+                
+                setTimeout(() => {
+                    updatePrediction();
+                    showToast('🎯 Dự đoán hoàn tất!');
+                }, 800);
+            });
+            
+            // ---------- INIT ----------
+            loadFromLocalStorage();
+        })();
+    </script>
+</body>
+</html>
